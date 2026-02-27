@@ -1,0 +1,16 @@
+{
+  "name": "invoice_hotcreators",
+  "version": "1.0.0",
+  "description": "Gerador de invoices profissionais para criadores de conteudo",
+  "main": "app.js",
+  "scripts": {
+    "tauri:dev": "npx tauri dev",
+    "tauri:build": "node copy-web-assets.js && npx tauri build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.10.0"
+  }
+}

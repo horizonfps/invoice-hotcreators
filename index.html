@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice Generator — Hot Creators</title>
+  <meta name="description" content="Gerador de invoices para criadores de conteúdo — Hot Creators">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="form-side">
+      <h1>Gerar Invoice</h1>
+
+      <div class="import-section">
+        <label for="import-xlsx" class="btn-import">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Importar Extrato (.xlsx)
+        </label>
+        <input type="file" id="import-xlsx" accept=".xlsx,.xls" hidden>
+        <span id="import-status" class="import-status"></span>
+      </div>
+
+      <form id="invoice-form">
+        <div class="form-group">
+          <label for="client-name">Nome da Cliente *</label>
+          <input type="text" id="client-name" required placeholder="Nome completo da cliente">
+        </div>
+
+        <div class="form-group">
+          <label for="platform">Plataforma *</label>
+          <input type="text" id="platform" list="platform-list" required placeholder="Ex: Privacy, OnlyFans...">
+          <datalist id="platform-list">
+            <option value="Privacy">
+            <option value="OnlyFans">
+            <option value="Fansly">
+          </datalist>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="issue-date">Data de Emissão</label>
+            <input type="date" id="issue-date">
+          </div>
+          <div class="form-group">
+            <label for="due-date">Pagar Até *</label>
+            <input type="date" id="due-date" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="fixed-commission">Comissão fixa para todos (%)</label>
+          <input type="number" id="fixed-commission" placeholder="Ex: 80" min="0" max="100" step="0.1">
+        </div>
+
+        <div class="form-group">
+          <label>Produtos</label>
+          <div id="products-container"></div>
+          <button type="button" id="add-product" class="btn-secondary">+ Adicionar Produto</button>
+        </div>
+
+        <div class="form-group">
+          <label for="penalty">Multas de Contrato (R$)</label>
+          <input type="number" id="penalty" value="0" min="0" step="0.01">
+        </div>
+
+        <div class="form-group">
+          <label for="pix-key">Chave PIX *</label>
+          <input type="text" id="pix-key" required placeholder="CPF, CNPJ, email, telefone ou chave aleatória">
+        </div>
+
+        <div class="form-totals">
+          <div class="total-row"><span>Sub-total:</span> <span id="subtotal-display">R$ 0,00</span></div>
+          <div class="total-row"><span>Multas:</span> <span id="penalty-display">R$ 0,00</span></div>
+          <div class="total-row total-final"><span>Valor a ser pago:</span> <span id="total-display">R$ 0,00</span></div>
+        </div>
+
+        <button type="button" id="generate-pdf" class="btn-primary">Gerar PDF</button>
+      </form>
+    </div>
+    <div class="preview-side">
+      <div id="invoice-preview" class="invoice-preview">
+        <img class="inv-logo-img" src="assets/logo.png" alt="Hot Creators">
+        <div class="inv-company-block">
+          <strong>HOT CREATORS LTDA</strong><br>
+          R FREI PAULO, 1550<br>
+          (79) 9943-0098
+        </div>
+
+        <h2 class="inv-title">Invoice</h2>
+
+        <div class="inv-info">
+          <div class="inv-info-left">
+            <strong id="prev-client-name">Nome da Cliente</strong><br>
+            <span>Plataforma: <span id="prev-platform">-</span></span>
+          </div>
+          <div class="inv-info-right">
+            <span>Data:</span> <strong id="prev-issue-date">-</strong><br>
+            <span>Pagar Até:</span> <strong id="prev-due-date">-</strong>
+          </div>
+        </div>
+
+        <div class="inv-table">
+          <div class="inv-table-header">
+            <span>Produto</span>
+            <span>Valor Total</span>
+            <span>Comissão</span>
+            <span>Valor Comissão</span>
+          </div>
+          <div id="prev-products"></div>
+        </div>
+
+        <div class="inv-footer">
+          <div class="inv-qr">
+            <img id="prev-qr" src="" alt="QR Code PIX">
+            <span class="inv-qr-label">Pague com QR Code!</span>
+          </div>
+          <div class="inv-totals">
+            <div class="inv-total-row">
+              <span>Sub-total</span> <span id="prev-subtotal">R$ 0,00</span>
+            </div>
+            <div class="inv-total-row">
+              <span>Multas de contrato</span> <span id="prev-penalty">R$ 0,00</span>
+            </div>
+            <div class="inv-total-row inv-total-final">
+              <span>Valor a ser pago:</span> <strong id="prev-total">0,00 BRL</strong>
+            </div>
+            <div class="inv-pix-key">
+              Chave PIX: <span id="prev-pix-key">-</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <template id="product-row-template">
+    <div class="product-row">
+      <input type="text" class="product-name" placeholder="Nome do produto" required>
+      <input type="number" class="product-value" placeholder="Valor (R$)" min="0" step="0.01" required>
+      <input type="number" class="product-commission" placeholder="Comissão (%)" min="0" max="100" step="0.1" required>
+      <span class="product-commission-value">R$ 0,00</span>
+      <button type="button" class="btn-remove" title="Remover">&times;</button>
+    </div>
+  </template>
+
+  <script src="pix.js"></script>
+  <script src="pdf.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
