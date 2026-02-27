@@ -30,7 +30,7 @@ Gerador de invoices profissionais para criadores de conteudo. Preencha os dados,
 ### 1. Clonar o repositorio
 
 ```bash
-git clone https://github.com/SEU_USUARIO/invoice_hotcreators.git
+git clone https://github.com/horizonfps/invoice_hotcreators.git
 cd invoice_hotcreators
 ```
 
